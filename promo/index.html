@@ -1,0 +1,69 @@
+<!doctype html>
+<!--
+  The Fastlight 0.5.0 promo, as a page whose every pixel is a pure function
+  of time. scripts/render.ts seeks it frame by frame (window.__seek) in
+  headless Chrome. Open it with `pnpm dev` and add ?t=7.5 to look at one
+  moment, or ?play to watch it in real time. ?format=square gives the
+  1080x1080 cut.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fastlight promo</title>
+<script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+<div id="stage">
+  <div id="glow"></div>
+  <div id="glow-warm"></div>
+
+  <div id="lockup-wrap"><div id="lockup"></div></div>
+  <p id="tagline" class="tagline">Find anything on your Mac before you finish&nbsp;typing.</p>
+  <p id="version" class="version"><span>New</span>Version 0.5.0</p>
+
+  <div id="keys">
+    <div class="key opt"><span class="glyph">⌥</span><span class="name">option</span></div>
+    <div class="key space"></div>
+  </div>
+  <p id="keys-caption" class="keys-caption">From anywhere. It lives in the menu&nbsp;bar.</p>
+
+  <div id="captions"></div>
+  <div id="panel"></div>
+
+  <section id="win-about" class="win-beat">
+    <div class="window"><div class="titlebar"><i></i><i></i><i></i><span>About Fastlight</span></div><div class="crop"><img alt=""></div></div>
+  </section>
+  <section id="win-settings" class="win-beat">
+    <div class="window"><div class="titlebar"><i></i><i></i><i></i><span>Fastlight Settings</span></div><div class="crop"><img alt=""></div></div>
+  </section>
+
+  <section id="l10n" class="l10n"></section>
+
+  <section id="beat-local" class="beat">
+    <p class="head">Everything stays on your&nbsp;Mac.</p>
+    <p class="sub dim">No account. No network. No telemetry.</p>
+  </section>
+
+  <section id="beat-fsearch" class="beat">
+    <p class="kicker">New in 0.5.0</p>
+    <p class="head">The bundled fsearch got an upgrade. <span class="comet">Even&nbsp;faster.</span></p>
+    <div class="rows">
+      <div class="row"><span class="what">Find a file by name</span><span class="was">1.0&nbsp;ms</span><span class="arrow">→</span><span class="now">0.13&nbsp;ms</span></div>
+      <div class="row"><span class="what">Search inside files</span><span class="was">14&nbsp;ms</span><span class="arrow">→</span><span class="now">2.3&nbsp;ms</span></div>
+      <div class="row"><span class="what">First run, fully searchable</span><span class="was">101&nbsp;s</span><span class="arrow">→</span><span class="now">49&nbsp;s</span></div>
+    </div>
+    <p class="note">fsearch's own benchmarks against the version in Fastlight 0.4.0: medians, M4&nbsp;Max, 8.3M&nbsp;files.</p>
+  </section>
+
+  <section id="end" class="end">
+    <p class="head">Fastlight 0.5.0 &mdash; free &amp; open source for&nbsp;macOS.</p>
+    <p class="cmd"><span class="prompt">$</span> brew install --cask elboletaire/tap/fastlight</p>
+    <p class="or">or get the DMG at <span class="url">elboletaire.github.io/fastlight</span></p>
+    <p class="fine">macOS 14+ <i></i> MIT <i></i> Search powered by fsearch, by Noah Dunnagan</p>
+  </section>
+
+  <div id="grain"></div>
+  <div id="fade"></div>
+</div>
+</body>
+</html>

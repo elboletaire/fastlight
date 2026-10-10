@@ -181,7 +181,7 @@ The bundled fsearch keeps itself current: every Monday, [`fsearch.yml`](.github/
 > [!IMPORTANT]
 > Local builds are signed ad hoc, and macOS ties Full Disk Access to the signature. Grant it again after each rebuild, or sign with a real identity.
 
-`scripts/snapshot.sh` renders the panel with sample data to `build/snapshots/`, in light and dark, which is handy when working on the design. `--language ca` renders in another language (into `build/snapshots/ca/`) and `--only settings,about,convert` keeps the scenes whose names start with those.
+`scripts/snapshot.sh` renders the panel with sample data to `build/snapshots/`, in light and dark, which is handy when working on the design. `--language ca` renders in another language (into `build/snapshots/ca/`) and `--only settings,about,convert` keeps the scenes whose names start with those, and `--locale en_US` formats the extensions' numbers and dates in that locale rather than the machine's. The promo video in `promo/` is built from the same renders; see [its README](promo/README.md).
 
 ## Translations
 
