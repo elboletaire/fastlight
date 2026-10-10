@@ -38,8 +38,12 @@ enum Snapshot {
 
     /// `live` adds scenes for real queries against the running daemon;
     /// `only`, when not empty, keeps scenes whose names start with one of
-    /// its prefixes ("settings", "about" and "convert", say).
-    static func run(into dir: URL, live: [String] = [], only: [String] = []) {
+    /// its prefixes ("settings", "about" and "convert", say). `typing`
+    /// renders the promo video's frames instead (see `typingScenes`): every
+    /// prefix of each demo query, dark, on transparency.
+    /// `locale` ("ca_ES") formats the extensions' numbers and dates.
+    static func run(into dir: URL, live: [String] = [], only: [String] = [], typing: Bool = false,
+                    locale: String? = nil) {
         let wanted = { (name: String) in only.isEmpty || only.contains { name.hasPrefix($0) } }
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let started = Date()
@@ -51,7 +55,9 @@ enum Snapshot {
         let suite = "fastlight.snapshot"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
-        let apps = AppIndex(entries: found, usage: AppUsage(defaults: defaults))
+        // The TV app's icon is the Apple logo, which the video must not show.
+        let apps = AppIndex(entries: typing ? found.filter { $0.name != "TV" } : found,
+                            usage: AppUsage(defaults: defaults))
 
         // Real extensions through the real host, but with throwaway consent,
         // data and logs: the built-ins, plus the examples as user extensions.
@@ -66,7 +72,8 @@ enum Snapshot {
         }
         let exe = Bundle.main.executableURL?.deletingLastPathComponent()
         let accessFile = scratch.appendingPathComponent("sample-access")
-        let builtIns = sampleBuiltIns(ExtensionCenter.builtInRoot(), in: scratch, accessFile: accessFile)
+        let builtIns = sampleBuiltIns(ExtensionCenter.builtInRoot(), in: scratch, accessFile: accessFile,
+                                      locale: locale)
         let library = ExtensionLibrary(builtInRoot: builtIns, userRoot: userRoot,
                                        helperDirs: [exe].compactMap { $0 }, appVersion: AppInfo.version)
         defaults.removePersistentDomain(forName: suite + ".consent")
@@ -84,6 +91,37 @@ enum Snapshot {
         extensions.prewarm()
         spin(until: { library.extensions.filter { $0.manifest.global != nil && consent.mayRun($0) }
             .allSatisfy { host.state(of: $0.id) == .ready } }, timeout: 3)
+
+        if typing {
+            for scene in typingScenes where wanted(scene.name) {
+                try? scene.access.write(to: accessFile, atomically: true, encoding: .utf8)
+                for ext in library.extensions where !ext.builtIn { consent.approve(ext) }
+                extensions.refresh()
+                for (i, frame) in scene.frames.enumerated() {
+                    let model = SearchModel(apps: apps, extensions: extensions)
+                    model.offline = true
+                    model.filesOverride = SampleFiles(files: frame.files)
+                    model.fileState = scene.state
+                    if frame.arm, let run = scene.arm, let ext = library.extension(id: run.ext) {
+                        var sent = false
+                        Task { @MainActor in
+                            try? await host.run(ext, name: run.name, item: run.item, data: .string(run.item), query: "")
+                            sent = true
+                        }
+                        spin(until: { sent }, timeout: 3)
+                    }
+                    model.query = frame.query
+                    spin(until: { !model.isSearching }, timeout: 3)
+                    model.selection = frame.selection
+                    let file = dir.appendingPathComponent(String(format: "%@-%02d.png", scene.name, i))
+                    render(model: model, scheme: .dark, clear: true, to: file)
+                    print("\(file.path)\t\(frame.query)")
+                }
+            }
+            if wanted("settings") { renderSettings(into: dir, suite: suite) }
+            if wanted("about") { renderAbout(into: dir) }
+            return
+        }
 
         var all = scenes
         let client = FSearchClient.forApp()
@@ -150,7 +188,8 @@ enum Snapshot {
     /// A copy of the built-ins whose Contacts, Calendar and Reminders run
     /// with `--sample`: made-up people and events, so screenshots never show
     /// (or ask for) the real ones.
-    private static func sampleBuiltIns(_ root: URL?, in scratch: URL, accessFile: URL) -> URL? {
+    /// `locale` ("en_US") is passed on to every helper.
+    private static func sampleBuiltIns(_ root: URL?, in scratch: URL, accessFile: URL, locale: String?) -> URL? {
         guard let root else { return nil }
         let fm = FileManager.default
         let copy = scratch.appendingPathComponent("BuiltIn")
@@ -159,9 +198,19 @@ enum Snapshot {
             let file = copy.appendingPathComponent(name).appendingPathComponent("extension.json")
             guard let data = try? Data(contentsOf: file),
                   var o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-                  let command = o["command"] as? [String],
-                  ["fastlight-contacts", "fastlight-calendar"].contains(command.first ?? "") else { continue }
-            o["command"] = command + ["--sample", accessFile.path]
+                  var command = o["command"] as? [String] else { continue }
+            if ["fastlight-contacts", "fastlight-calendar"].contains(command.first ?? "") {
+                command += ["--sample", accessFile.path]
+            }
+            // Numbers, dates and System Settings' pane names in that locale,
+            // not the machine's: the helpers' argument domain, as the app's.
+            // (Emoji formats nothing, and takes its first argument as its data.)
+            if let locale, command.first != "fastlight-emoji" {
+                let language = String(locale.prefix { $0 != "_" })
+                command += ["-AppleLocale", locale, "-AppleLanguages", "(\(language))"]
+            }
+            guard command != o["command"] as? [String] else { continue }
+            o["command"] = command
             try? JSONSerialization.data(withJSONObject: o).write(to: file)
         }
         return copy
@@ -259,7 +308,8 @@ enum Snapshot {
         RunLoop.main.run(until: Date().addingTimeInterval(0.02))
     }
 
-    private static func render(model: SearchModel, scheme: ColorScheme, to url: URL) {
+    /// `clear` leaves out the backdrop: the panel on transparency.
+    private static func render(model: SearchModel, scheme: ColorScheme, clear: Bool = false, to url: URL) {
         let card = model.card.height
         let panelHeight = Metrics.barHeight + (card > 0 ? Metrics.gap + card : 0)
         let margin: CGFloat = 44
@@ -267,7 +317,7 @@ enum Snapshot {
             .frame(width: Metrics.width, height: panelHeight)
             .padding(margin)
             .padding(.bottom, 12)
-            .background(Backdrop(scheme: scheme))
+            .background { if !clear { Backdrop(scheme: scheme) } }
             .environment(\.snapshot, true)
             .environment(\.colorScheme, scheme)
         let renderer = ImageRenderer(content: view)

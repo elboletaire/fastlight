@@ -6,6 +6,7 @@
 # --language renders in another language, into build/snapshots/<lang>;
 # --only keeps the scenes whose names start with one of its prefixes:
 #   scripts/snapshot.sh --language ca --only settings,about,convert
+# --locale formats the extensions' numbers and dates in that locale (en_US).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -15,6 +16,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --language) out="build/snapshots/$2"; flags+=(--language "$2"); shift 2 ;;
     --only) flags+=(--only "$2"); shift 2 ;;
+    --locale) flags+=(--locale "$2"); shift 2 ;;
     *) flags+=(--query "$1"); shift ;;
   esac
 done
