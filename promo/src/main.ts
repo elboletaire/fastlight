@@ -288,7 +288,10 @@ window.__ready = (async () => {
 
 // ------------------------------------------------------------------- seek
 
-const hasCard = (f: Frame) => f.h > 320
+// A "No results" card (436 px tall) is only there because the sample disk
+// has so few files: a real one would have some. Those keystrokes show the
+// bar alone, as while results are on their way.
+const hasCard = (f: Frame) => f.h > 440
 const mask = (barAlpha: number, cardAlpha: number) =>
   `linear-gradient(to bottom, rgba(0,0,0,${barAlpha}) ${BAR - 6}px, rgba(0,0,0,${cardAlpha}) ${BAR + 2}px)`
 
@@ -307,6 +310,8 @@ function showPanel(t: number) {
   if (!curImg) return
   curImg.style.display = 'block'
   shown.push(curImg)
+  const curFrame = frames.get(id(cur.scene, cur.i))!
+  if (!hasCard(curFrame)) curImg.style.maskImage = mask(1, 0)
   // SwiftUI fades the results card in and out over 0.12 s; the bar doesn't change.
   const prev = keys[k - 1]
   const p = outCubic(prog(t, cur.t, cur.t + 0.12))

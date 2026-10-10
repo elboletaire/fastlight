@@ -100,7 +100,13 @@ extension Snapshot {
     private static func matches(_ file: FileItem, _ query: String) -> Bool {
         var words: [String] = []
         var grep = false
-        for token in query.lowercased().split(separator: " ") {
+        var tokens = query.lowercased().split(separator: " ")
+        // A filter half typed ("invoice ex") is no word to match yet.
+        if tokens.count > 1, let last = tokens.last, !last.contains(":"), !query.hasSuffix(" "),
+           ["ext", "mtime", "grep", "size", "type", "kind"].contains(where: { $0.hasPrefix(last) }) {
+            tokens.removeLast()
+        }
+        for token in tokens {
             let parts = token.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
             guard parts.count == 2 else {
                 words.append(String(token))
